@@ -20,9 +20,9 @@ class ToolStreamGenerator(ColoreLog, HelperStream):
         1. Genera l'output completo (senza streaming).
         2. Se contiene <tool_call>: esegue il tool, reinserisce il risultato e rigenera.
         3. Alla fine, invia la risposta pulita in streaming al client.
-    
+
         Supporta fino a 3 chiamate tool consecutive prima di forzare la risposta finale.
-    
+
         Args:
             messages:       Lista messaggi OpenAI-format (per ricostruire il prompt).
             prompt:         Prompt iniziale già formattato con gli schemi tool.
@@ -73,10 +73,9 @@ class ToolStreamGenerator(ColoreLog, HelperStream):
                 print(f"{ColoreLog.DEBUG}[DEBUG]{ColoreLog.RESET}Raw output ({len(raw_output)} chars): {repr(raw_output[:200])}")
 
                 clean_output = re.sub(r"<think>.*?</think>", "", raw_output, flags=re.DOTALL).strip()
-                print(f"{ColoreLog.DEBUG}[DEBUG]{ColoreLog.RESET}Clean output dopo rimozione <think>: {repr(clean_output[:200])}")
 
                 tool_match = re.search(r"<tool_call>(.*?)</tool_call>", clean_output, flags=re.DOTALL)
-                
+
                 if tool_match and attempt < MAX_TOOL_CALLS:
                     tool_match_str = tool_match.group(1).strip()
                     print(f"{ColoreLog.INFO}[TOOL_STREAM {datetime.datetime.now().strftime('%Y-%m-%d %H:%M:%S')}]{ColoreLog.RESET}Tool call rilevata: {repr(tool_match_str[:200])}")
@@ -155,7 +154,7 @@ class ToolStreamGenerator(ColoreLog, HelperStream):
 
                     except (json.JSONDecodeError, Exception) as e:
                         print(f"{ColoreLog.ERRORE}[ERROR]{ColoreLog.RESET}Errore parsing tool call: {e}")
-                
+
                 usage = {
                     "prompt_tokens": len(self.tokenizer.encode(current_prompt)),
                     "completion_tokens": len(self.tokenizer.encode(raw_output)),
@@ -178,14 +177,13 @@ class ToolStreamGenerator(ColoreLog, HelperStream):
     def _collect_generation(self, prompt: str, max_new_tokens: int, is_chat: bool, disconnect_event=None, response_id=None) -> Generator[str, None, str]:
         """
         Esegue la generazione e restituisce l'output completo come stringa.
-        Non effettua streaming verso il client.
         Presuppone che il lock sia già acquisito dal chiamante.
-    
+
         Args:
             prompt:         Prompt già formattato da apply_chat_template.
             max_new_tokens: Limite token da generare.
             is_chat:        True per chat (sampling), False per completions (greedy).
-    
+
         Returns:
             Output grezzo completo del modello (incluso eventuale blocco <think>).
         """
@@ -198,7 +196,7 @@ class ToolStreamGenerator(ColoreLog, HelperStream):
                 return True
             token_queue.put(subword)
             return False
-        
+
         def run_generation():
             try:
                 config = self._build_generation_config(max_new_tokens, is_chat)
@@ -207,7 +205,7 @@ class ToolStreamGenerator(ColoreLog, HelperStream):
                 print(f"{ColoreLog.ERRORE}[ERROR]{ColoreLog.RESET}Errore generazione: {e}")
             finally:
                 token_queue.put(None)
-        
+
         thread = threading.Thread(target=run_generation)
         thread.start()
 
@@ -216,11 +214,12 @@ class ToolStreamGenerator(ColoreLog, HelperStream):
         in_answer = False
         pending = ""
         tool_mode = False
+        ttft = time.time()
         started = False
 
         try:
             console = Console()
-            
+
             console.print("Pensiero:", style="bold dim cyan")
 
             last_sent_hb = time.monotonic()
@@ -240,6 +239,10 @@ class ToolStreamGenerator(ColoreLog, HelperStream):
                     continue
 
                 if token is None:
+                    response_time = time.time() - ttft
+                    token_count_risposta = len(self.tokenizer.encode(output))
+                    rate = token_count_risposta / response_time if response_time > 0 else 0
+                    print(f"\n{ColoreLog.DEBUG}[DEBUG]{ColoreLog.RESET}Generazione completata in {response_time:.2f} secondi. Rate: {rate:.2f} token/s. Token generati: {token_count_risposta}\n")
                     break
 
                 if not in_answer:
@@ -250,7 +253,12 @@ class ToolStreamGenerator(ColoreLog, HelperStream):
                         continue
 
                     in_answer = True
+                    think_text = think_buffer.split("</think>", 1)[0]
                     token = think_buffer.split("</think>", 1)[-1]
+
+                    token_count_think = len(self.tokenizer.encode(think_text))
+                    ttlt_think = time.time() - ttft
+                    print(f"\n{ColoreLog.DEBUG}[DEBUG]{ColoreLog.RESET}Pensiero completato in {ttlt_think:.2f} secondi. Token: {token_count_think}. Rate: {token_count_think / max(ttlt_think, 0.001):.1f} token/s.")
 
                     if not token:
                         continue

@@ -30,7 +30,7 @@ class JarvisServerIDE(StreamGenerator, ToolStreamGenerator):
         self.draft_pipe = None
 
         self.PROFILE = ModelProfile.scelta_profile(self.model_name)
-        
+
         # --- KV-Cache configurazione ---
         self.scheduler_config = None
 
@@ -56,7 +56,7 @@ class JarvisServerIDE(StreamGenerator, ToolStreamGenerator):
         """
 
         model_device_name_GPU, model_device_name_CPU, gpu_device_id = rileva_device()
-     
+
         try :
             print(f"{ColoreLog.INPUT}[INPUT]{ColoreLog.RESET}Desideri utilizzare il metodo di caricamento HETERO? s/n Premendo INVIO si utilizzarà il metodo HETERO")
             user_input_caricamento_gpu = input()
@@ -67,7 +67,7 @@ class JarvisServerIDE(StreamGenerator, ToolStreamGenerator):
                 target_device = "GPU"
             else:
                 print(f"")
-                
+
 
             pipeline_kwargs = {}
             pipeline_kwargs["KV_CACHE_PRECISION"] = self.PROFILE.kv_cache_quantization
@@ -85,9 +85,9 @@ class JarvisServerIDE(StreamGenerator, ToolStreamGenerator):
             if self.PROFILE.cache_eviction_enabled:
                 scheduler_config.use_cache_eviction = True
                 scheduler_config.cache_eviction_config = ov_genai.CacheEvictionConfig(
-                    self.PROFILE.start_size,                                                                    
-                    self.PROFILE.recent_size,                                                                    
-                    self.PROFILE.max_cache_size,                                                                  
+                    self.PROFILE.start_size,
+                    self.PROFILE.recent_size,
+                    self.PROFILE.max_cache_size,
                     aggregation_mode=ov_genai.AggregationMode.NORM_SUM, #[self.PROFILE.aggregation_mode],
                     apply_rotation=self.PROFILE.apply_rotation,
                     snapkv_window_size=self.PROFILE.snapkv_window_size,
@@ -97,13 +97,16 @@ class JarvisServerIDE(StreamGenerator, ToolStreamGenerator):
             draft_model = None
 
             if self.model_draft_path and target_device.startswith("HETERO"):
-                draft_device = gpu_device_id[0]
-                draft_model = ov_genai.draft_model(self.model_draft_path, draft_device)
-                
-                pipeline_kwargs["DRAFT_MODEL"] = draft_model
-                
-                self.draft_pipe = draft_model
+                if "Qwen3.8" in self.model_draft_name:
+                    draft_device = target_device
+                    draft_model = ov_genai.draft_model(self.model_draft_path, target_device)
+                else:
+                    draft_device = gpu_device_id[0]
+                    draft_model = ov_genai.draft_model(self.model_draft_path, draft_device)
 
+                if draft_model is not None:
+                    pipeline_kwargs["draft_model"] = draft_model
+                self.draft_pipe = draft_model
                 print(f"\n{ColoreLog.INFO}[INFO]{ColoreLog.RESET} Speculative decoding abilitato: modello {self.model_draft_name} sulla {draft_device} da {self.model_draft_path}\n")
                 print(f"{ColoreLog.DEBUG}[DEBUG]{ColoreLog.RESET} Configurazione speculative decoding: {scheduler_config.to_string()}\n")
 
@@ -122,15 +125,15 @@ class JarvisServerIDE(StreamGenerator, ToolStreamGenerator):
                 if target_device == "GPU":
                     print(f"\n{ColoreLog.INFO}[INFO]{ColoreLog.RESET} Provo a caricare il modello {self.model_name} di tipo {self.model_type} sulla {model_device_name_GPU[0]} da {self.model_path}")
                     self.pipe = ov_genai.LLMPipeline(
-                        self.model_path, 
+                        self.model_path,
                         target_device,
                         **pipeline_kwargs
                         )
                 else:
                     print(f"\n{ColoreLog.INFO}[INFO]{ColoreLog.RESET} Provo a caricare il modello {self.model_name} di tipo {self.model_type} su entrambe le {model_device_name_GPU[0]} da {self.model_path}")
                     self.pipe = ov_genai.LLMPipeline(
-                        self.model_path, 
-                        target_device, 
+                        self.model_path,
+                        target_device,
                         MODEL_DISTRIBUTION_POLICY="PIPELINE_PARALLEL",
                         **pipeline_kwargs
                         )
@@ -138,15 +141,15 @@ class JarvisServerIDE(StreamGenerator, ToolStreamGenerator):
                 if target_device == "GPU":
                     print(f"\n{ColoreLog.INFO}[INFO]{ColoreLog.RESET} Provo a caricare il modello {self.model_name} di tipo {self.model_type} sulla {model_device_name_GPU[0]} da {self.model_path}")
                     self.pipe = ov_genai.VLMPipeline(
-                        self.model_path, 
+                        self.model_path,
                         target_device,
                         **pipeline_kwargs
                         )
                 else:
                     print(f"\n{ColoreLog.INFO}[INFO]{ColoreLog.RESET} Provo a caricare il modello {self.model_name} di tipo {self.model_type} su entrambe le  {model_device_name_GPU[0]} da {self.model_path}")
                     self.pipe = ov_genai.VLMPipeline(
-                        self.model_path, 
-                        target_device, 
+                        self.model_path,
+                        target_device,
                         MODEL_DISTRIBUTION_POLICY="PIPELINE_PARALLEL",
                         **pipeline_kwargs
                         )
@@ -155,7 +158,7 @@ class JarvisServerIDE(StreamGenerator, ToolStreamGenerator):
                     self.model_path,
                     trust_remote_code=True
                     )
-            if target_device == "GPU":          
+            if target_device == "GPU":
                 print(f"\n{ColoreLog.SUCCESS}[SUCCESS]{ColoreLog.RESET} Modello caricato correttamente su {model_device_name_GPU[0]}")
             else:
                 print(f"\n{ColoreLog.SUCCESS}[SUCCESS]{ColoreLog.RESET} Modello caricato correttamente su entrambe le {model_device_name_GPU[0]}")
@@ -178,15 +181,15 @@ class JarvisServerIDE(StreamGenerator, ToolStreamGenerator):
                 )
 
             self.pipe = ov_genai.LLMPipeline(
-                self.model_path, 
+                self.model_path,
                 "CPU",
                 **cpu_kwargs
                 )
             self.tokenizer = AutoTokenizer.from_pretrained(
                                 self.model_path,
                                 trust_remote_code=True
-                                ) 
-            print(f"\n{ColoreLog.INFO}[INFO]{ColoreLog.RESET} Modello caricato correttamente su {model_device_name_CPU}")     
+                                )
+            print(f"\n{ColoreLog.INFO}[INFO]{ColoreLog.RESET} Modello caricato correttamente su {model_device_name_CPU}")
 
     # Costruisce una GenerationConfig OpenVINO in base al tipo di richiesta
     def _build_generation_config(self, max_new_tokens: int, is_chat: bool) -> "ov_genai.GenerationConfig":
@@ -224,7 +227,7 @@ class JarvisServerIDE(StreamGenerator, ToolStreamGenerator):
             config.repetition_penalty = self.PROFILE.repetition_penalty
 
         # Non funzionante con OpenVino al momento
-        
+
         # Speculative decoding / Tree Search: abilitato solo se il draft model è caricato
         if self.draft_pipe is not None:
             config.do_sample = False
@@ -271,7 +274,7 @@ class JarvisServerIDE(StreamGenerator, ToolStreamGenerator):
 
             asyncio.create_task(watch_disconnect())
 
-            
+
             client_effort = data.get("reasoning_effort")
             if not client_effort:
                 client_effort = self.PROFILE.reasoning_effort
@@ -284,7 +287,7 @@ class JarvisServerIDE(StreamGenerator, ToolStreamGenerator):
             print(f"{ColoreLog.DEBUG}[ROUTE]{ColoreLog.RESET}keys ricevute dal client: {list(data.keys())}")
             print(f"{ColoreLog.DEBUG}[ROUTE]{ColoreLog.RESET}tools presente: {'tools' in data} | tool_choice: {'tool_choice' in data}")
             print(f"{ColoreLog.DEBUG}[ROUTE]{ColoreLog.RESET}messages: {messages}")
-            
+
             if client_tools:
                 schemas = client_tools
                 use_client_tool = True
@@ -302,7 +305,7 @@ class JarvisServerIDE(StreamGenerator, ToolStreamGenerator):
             prompt_length = (len(self.tokenizer.encode(prompt)))
 
             print(f"{ColoreLog.DEBUG}[DEBUG]{ColoreLog.RESET}Prompt lunghezza: {prompt_length}")
-            
+
             if schemas:
                 return StreamingResponse(
                     self.tool_stream_generator(
@@ -317,29 +320,29 @@ class JarvisServerIDE(StreamGenerator, ToolStreamGenerator):
             else:
                 return StreamingResponse(
                     self.stream_generator(
-                        prompt, 
-                        max_new_tokens=self.PROFILE.max_new_tokens, 
+                        prompt,
+                        max_new_tokens=self.PROFILE.max_new_tokens,
                         is_chat=True,
                         **data
-                        ), 
+                        ),
                         media_type="text/event-stream")
 
         @self.app.post("/v1/completions")
         async def completions(request: Request):
             data = await request.json()
             raw_prompt = data.get("prompt", "")
-            
+
             #full_prompt = re.sub(r'[\s\r\n]+<\|fim_middle\|>', '<|fim_middle|>', raw_prompt)
 
             print(f"Prompt originale: {repr(raw_prompt)}")
             #print("---------------------------------------")
             #print(f"Prompt modificato: {repr(full_prompt)}")
-            
+
             return StreamingResponse(self.stream_generator(
                 raw_prompt,
-                #full_prompt, 
+                #full_prompt,
                 max_new_tokens=64, #tenere token bassi e debouncing a 100ms sembra possa facilitare l'autocompletamento
-                is_chat=False), 
+                is_chat=False),
                 media_type="text/event-stream")
 
         @self.app.get("/v1/models")
@@ -348,7 +351,7 @@ class JarvisServerIDE(StreamGenerator, ToolStreamGenerator):
                 "data": [{"id": "jarvis"}]
             }
 
-    # Avvia il server FastAPI con l'API OpenAI-compatibile    
+    # Avvia il server FastAPI con l'API OpenAI-compatibile
     def run_server_IDE(self, host="0.0.0.0", port=8000):
         """
         Avvia il server FastAPI con l'API OpenAI-compatibile.

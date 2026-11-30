@@ -9,13 +9,13 @@ def avvio_jarvis():
     """
     Funzione principale per l'avvio del server Jarvis. Gestisce la selezione del tipo di funzione
     (Chat o Embedding) e avvia il rispettivo processo.
-    
+
     Funzionalità:
     - Visualizza il logo e il messaggio iniziale
     - Gestisce la scelta dell'utente tra Chat e Embedding
     - Avvia il server Chat (JarvisServerIDE) o esegue il processo di embedding
     - Gestisce l'uscita dal programma
-    
+
     La funzione utilizza un ciclo infinito per gestire l'input dell'utente e gestisce eccezioni
     per input non validi.
     """
@@ -51,7 +51,11 @@ def avvio_jarvis():
                 """
 
                 model_name, model_path, model_type = get_model_selection()
-                model_draft, model_draft_path = load_draft_model()
+                if "Qwen3.8" in model_name: # TODO inserire controllo se usare draft o meno
+                    model_draft = model_name
+                    model_draft_path = model_path
+                else:
+                    model_draft, model_draft_path = load_draft_model()
                 jarvis = JarvisServerIDE(model_name, model_path, model_type, model_draft, model_draft_path)
                 jarvis.run_server_IDE()
 
@@ -86,13 +90,13 @@ def avvio_jarvis():
 
             else:
                 print(f"{ColoreLog.WARNING}[WARNING]{ColoreLog.RESET}Scelta non valida.")
-                    
+
         except Exception as e:
             print(f"{ColoreLog.ERRORE}[ERROR]{ColoreLog.RESET}Inserire un numero valido.")
             print(f"{ColoreLog.ERRORE}[ERROR]{ColoreLog.RESET}Errore: {e}")
-        
 
-    
+
+
 if __name__ == "__main__":
     """
     Punto di ingresso principale del programma.
