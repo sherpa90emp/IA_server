@@ -29,17 +29,14 @@ class JarvisServerIDE(StreamGenerator, ToolStreamGenerator):
         self.tokenizer = None
         self.draft_pipe = None
 
-        self.PROFILE = ModelProfile.scelta_profile(self.model_name)
-
         # --- KV-Cache configurazione ---
         self.scheduler_config = None
 
         # --- Speculative Decoding / Tree Search ---
         self.model_draft_name = model_draft
         self.model_draft_path = model_draft_path
-        self.num_assistant_tokens = 5               # token candidati totali inviati al target model
-        self.branching_factor = 2                   # candidati per nodo dell'albero di ricerca
-        self.tree_depth = 2                         # profondità lookahead del draft model
+
+        self.PROFILE = ModelProfile.scelta_profile(self.model_name)
 
         self._setup_routes()
 
@@ -108,10 +105,10 @@ class JarvisServerIDE(StreamGenerator, ToolStreamGenerator):
                     pipeline_kwargs["draft_model"] = draft_model
                 self.draft_pipe = draft_model
                 print(f"\n{ColoreLog.INFO}[INFO]{ColoreLog.RESET} Speculative decoding abilitato: modello {self.model_draft_name} sulla {draft_device} da {self.model_draft_path}\n")
-                print(f"{ColoreLog.DEBUG}[DEBUG]{ColoreLog.RESET} Configurazione speculative decoding: {scheduler_config.to_string()}\n")
+                print(f"{ColoreLog.DEBUG}[DEBUG]{ColoreLog.RESET} Configurazione: {scheduler_config.to_string()}\n")
 
             if scheduler_config is not None:
-                pipeline_kwargs["SCHEDULER_CONFIG"] = scheduler_config
+                pipeline_kwargs["scheduler_config"] = scheduler_config
 
             elif self.model_draft_path and target_device == "GPU":
                 print(f"{ColoreLog.INFO}[INFO]{ColoreLog.RESET} Speculative decoding non abilitato.\n")
@@ -231,10 +228,10 @@ class JarvisServerIDE(StreamGenerator, ToolStreamGenerator):
         # Speculative decoding / Tree Search: abilitato solo se il draft model è caricato
         if self.draft_pipe is not None:
             config.do_sample = False
-            config.num_assistant_tokens = self.num_assistant_tokens
-            config.branching_factor = self.branching_factor
-            config.tree_depth = self.tree_depth
-            print(f"{ColoreLog.DEBUG}[DEBUG]{ColoreLog.RESET} Tree search: assistant_tokens={self.num_assistant_tokens}, "
+            config.num_assistant_tokens = self.PROFILE.num_assistant_tokens
+            config.branching_factor = self.PROFILE.branching_factor
+            config.tree_depth = self.PROFILE.tree_depth
+            print(f"{ColoreLog.DEBUG}[DEBUG]{ColoreLog.RESET} Configurazione Tree search: assistant_tokens={self.num_assistant_tokens}, "
                   f"branching_factor={self.branching_factor}, tree_depth={self.tree_depth}")
 
         return config

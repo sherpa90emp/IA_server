@@ -51,9 +51,15 @@ def avvio_jarvis():
                 """
 
                 model_name, model_path, model_type = get_model_selection()
-                if "Qwen3.8" in model_name: # TODO inserire controllo se usare draft o meno
-                    model_draft = model_name
-                    model_draft_path = model_path
+                if "Qwen3.8" in model_name:
+                    print(f"{ColoreLog.INPUT}[INPUT]{ColoreLog}Utilizzare MTP?\n")
+                    user_input_draft = input()
+                    if user_input_draft.lower() == "y":
+                        model_draft = model_name
+                        model_draft_path = model_path
+                    else:
+                        model_draft = None
+                        model_draft_path = None
                 else:
                     model_draft, model_draft_path = load_draft_model()
                 jarvis = JarvisServerIDE(model_name, model_path, model_type, model_draft, model_draft_path)

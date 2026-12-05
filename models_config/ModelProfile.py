@@ -13,7 +13,7 @@ class ModelProfile:
     # Precisione numerica usata per memorizzare chiavi e valori nella KV-cache
     kv_cache_quantization: str = "f16"
 
-    # Capacità della cache lato server/scheduler.
+    # Capacità della cache lato server/scheduler espressa in GB.
     cache_size: int = 6
 
     # Numero massimo di sequenze (richieste o flussi di generazione) gestite in parallelo dallo scheduler.
@@ -78,6 +78,17 @@ class ModelProfile:
     # Numero massimo di nuovi token che il modello può generare in una singola risposta.
     max_new_tokens: int = 16384
 
+    # --- Draft model ---
+
+    # Token candidati totali inviati al target model
+    num_assistant_tokens: int = 3
+
+    # Candidati per nodo dell'albero di ricerca
+    branching_factor: int = 1
+
+    # Profondità lookahead del draft model
+    tree_depth: int = 0
+
     @classmethod
     def scelta_profile(cls, model_name: str) -> "ModelProfile":
         if "Qwen3.8" in model_name:
@@ -85,7 +96,7 @@ class ModelProfile:
         else:
             return cls(
                 kv_cache_quantization="u8",
-                cache_size=2,
+                cache_size=4,
                 max_num_seqs=1,
                 max_num_batched_tokens= 256,
                 dynamic_split_fuse=False,

@@ -70,7 +70,7 @@ class ToolStreamGenerator(ColoreLog, HelperStream):
                 raw_output = yield from self._collect_generation(current_prompt, max_new_tokens, is_chat=True, disconnect_event=disconnect_event, response_id=response_id)
                 if disconnect_event is not None and disconnect_event.is_set():
                     return
-                print(f"{ColoreLog.DEBUG}[DEBUG]{ColoreLog.RESET}Raw output ({len(raw_output)} chars): {repr(raw_output[:200])}")
+                print(f"{ColoreLog.DEBUG}[DEBUG]{ColoreLog.RESET}Raw output ({len(raw_output)} chars): {repr(raw_output)}")
 
                 clean_output = re.sub(r"<think>.*?</think>", "", raw_output, flags=re.DOTALL).strip()
 
@@ -78,7 +78,7 @@ class ToolStreamGenerator(ColoreLog, HelperStream):
 
                 if tool_match and attempt < MAX_TOOL_CALLS:
                     tool_match_str = tool_match.group(1).strip()
-                    print(f"{ColoreLog.INFO}[TOOL_STREAM {datetime.datetime.now().strftime('%Y-%m-%d %H:%M:%S')}]{ColoreLog.RESET}Tool call rilevata: {repr(tool_match_str[:200])}")
+                    print(f"{ColoreLog.INFO}[TOOL_STREAM {datetime.datetime.now().strftime('%Y-%m-%d %H:%M:%S')}]{ColoreLog.RESET}Tool call rilevata: {repr(tool_match_str)}")
 
                     try:
                         func_match = re.search(r"<function=([^>]+)", tool_match_str)
