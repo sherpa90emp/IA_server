@@ -2,6 +2,7 @@ from model_select_jarvis import get_model_selection, load_draft_model
 from model_select_embedding import conferma_uso_emb, load_model_emb
 from server_jarvis_IDE import JarvisServerIDE
 from utilities.color_logger import ColoreLog
+from utilities.logger import log
 import sys
 from tools.embedding import generate_embedding, select_file_for_emb, chunk_testo
 
@@ -52,14 +53,20 @@ def avvio_jarvis():
 
                 model_name, model_path, model_type = get_model_selection()
                 if "Qwen3.8" in model_name:
-                    print(f"{ColoreLog.INPUT}[INPUT]{ColoreLog}Utilizzare MTP?\n")
-                    user_input_draft = input()
-                    if user_input_draft.lower() == "y":
-                        model_draft = model_name
-                        model_draft_path = model_path
-                    else:
-                        model_draft = None
-                        model_draft_path = None
+                    try:
+                        print(f"{ColoreLog.INPUT}[INPUT]{ColoreLog.RESET}Utilizzare MTP? y/n\n")
+                        user_input_draft = input()
+                        if user_input_draft.lower() == "y":
+                            model_draft = model_name
+                            model_draft_path = model_path
+                        elif user_input_draft.lower() == "n":
+                            model_draft = None
+                            model_draft_path = None
+                        else:
+                            print(f"{ColoreLog.WARNING}[WARNING]{ColoreLog.RESET}Scelta non valida.")
+                    except Exception as e:
+                                print(f"{ColoreLog.ERRORE}[ERROR]{ColoreLog.RESET}Inserire un input valido.")
+                                log.error(f"Errore: {e}")
                 else:
                     model_draft, model_draft_path = load_draft_model()
                 jarvis = JarvisServerIDE(model_name, model_path, model_type, model_draft, model_draft_path)
@@ -99,7 +106,7 @@ def avvio_jarvis():
 
         except Exception as e:
             print(f"{ColoreLog.ERRORE}[ERROR]{ColoreLog.RESET}Inserire un numero valido.")
-            print(f"{ColoreLog.ERRORE}[ERROR]{ColoreLog.RESET}Errore: {e}")
+            log.error(f"Errore: {e}")
 
 
 
