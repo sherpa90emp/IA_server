@@ -7,14 +7,14 @@ class ModelProfile:
 
     # --- KV-Cache configurazione ---
 
-    # Abilita o disabilita l'espulsione selettiva dei token meno rilevanti dalla KV-cache quando si avvicina il limite massimo.
-    cache_eviction_enabled: bool = True
+    # Abilita o disabilita l'espulsione selettiva dei token meno rilevanti dalla KV-cache quando si avvicina il limite massimo. False se MTP on.
+    cache_eviction_enabled: Optional[bool] = False
 
     # Precisione numerica usata per memorizzare chiavi e valori nella KV-cache
     kv_cache_quantization: str = "f16"
 
     # Capacità della cache lato server/scheduler espressa in GB.
-    cache_size: int = 6
+    cache_size: int = 4
 
     # Numero massimo di sequenze (richieste o flussi di generazione) gestite in parallelo dallo scheduler.
     max_num_seqs: int = 4
@@ -25,7 +25,7 @@ class ModelProfile:
     # Tecnica di scheduling che suddivide i prompt lunghi in chunk e li unisce con la generazione di nuovi token per altre sequenze.
     dynamic_split_fuse: bool = True
 
-    # Riutilizza i blocchi di KV-cache già calcolati per prefissi di token identici tra richieste diverse.
+    # Riutilizza i blocchi di KV-cache già calcolati per prefissi di token identici tra richieste diverse. False se MPT on.
     enable_prefix_caching: bool = True
 
     # --- Cache eviction configurazione ---

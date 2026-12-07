@@ -1,7 +1,9 @@
 import os
 import sys
 import json
+
 from utilities.color_logger import ColoreLog
+from utilities.logger import log
 from huggingface_hub import snapshot_download
 from optimum.intel.openvino import OVModelForCausalLM, OVModelForVisualCausalLM
 from optimum.exporters.openvino.convert import export_tokenizer
@@ -12,15 +14,15 @@ from utilities.general_func import recupero_dimensione_modello_dal_nome
 def get_local_models():
     """
     Scansiona la directory dei modelli locali e restituisce una lista ordinata dei modelli disponibili.
-    
+
     Ritorna:
         list: Lista di nomi di modelli locali (vuota se nessun modello è presente).
     """
     models_dir = "/home/andrea/models"
 
     if not os.path.exists(models_dir):
-        return [] 
-    
+        return []
+
     local_models = [
         m for m in os.listdir(models_dir)
         if os.path.isdir(os.path.join(models_dir, m))
@@ -31,7 +33,7 @@ def get_local_models():
 def messaggio_iniziale(local_models):
     """
     Stampa un messaggio iniziale che mostra i modelli disponibili e richiede all'utente un input.
-    
+
     Args:
         local_models (list): Lista di modelli locali da visualizzare.
     """
@@ -59,10 +61,10 @@ def messaggio_next_error():
 def get_user_input(local_models):
     """
     Gestisce l'input dell'utente per selezionare un modello, con supporto per l'uscita, il modello predefinito o la selezione per numero/nome.
-    
+
     Args:
         local_models (list): Lista di modelli locali disponibili.
-    
+
     Returns:
         str: Nome del modello selezionato o predefinito.
     """
@@ -75,7 +77,7 @@ def get_user_input(local_models):
 
         if not user_input :
             return "Qwen/Qwen3-14B-int4-ov"
-        
+
         if user_input.isdigit():
             i = int(user_input) - 1
 
@@ -90,24 +92,24 @@ def get_user_input(local_models):
 def check_and_prepare_model(model_name, model_path):
     """
     Verifica se il modello esiste localmente. Se non esiste, chiede all'utente di scaricarlo o convertirlo.
-    
+
     Args:
         model_name (str): Nome del modello.
         model_path (str): Percorso locale dove salvare il modello.
-    
+
     Returns:
         tuple: (model_name, model_path, model_type) ad operazione riuscita, None altrimenti.
     """
 
     if not os.path.exists(model_path) :
         print(f"{ColoreLog.INFO}[INFO]{ColoreLog.RESET}Modello non trovato in {model_path}")
-        
+
         confirm = input(f"{ColoreLog.INPUT}[INPUT]{ColoreLog.RESET}Vuoi scaricarlo/esportarlo ora (s/n): ")
 
         if confirm.lower() != 's' :
             print(f"{ColoreLog.INFO}[INFO]{ColoreLog.RESET}Operazione annullata. Inserisci un altro modello.")
             return None
-                    
+
         if "OpenVINO" in model_name or "-ov" in model_name :
             print(f"\n{ColoreLog.INFO}[INFO]{ColoreLog.RESET}Scaricamento del modello {model_name} ottimizzato da Huggingface...")
             snapshot_download(model_name, local_dir=model_path)
@@ -132,7 +134,7 @@ def check_and_prepare_model(model_name, model_path):
             return None
         else:
             return model_name, model_path, model_type
-        
+
     else :
         print(f"\n{ColoreLog.INFO}[INFO]{ColoreLog.RESET}Modello {model_name} già presente localmente. Procedo al caricamento...")
         model_type = check_type_model(model_path)
@@ -148,7 +150,7 @@ def check_and_prepare_model(model_name, model_path):
 def get_model_selection() :
     """
     Funzione principale per la selezione del modello. Gestisce il ciclo di selezione, gestione errori e richiama altre funzioni.
-    
+
     Returns:
         tuple: (model_name, model_path, model_type) ad operazione riuscita.
     """
@@ -180,29 +182,30 @@ def get_model_selection() :
                 continue
 
         except Exception as e :
-            print(f"{ColoreLog.ERRORE}[ERROR]{ColoreLog.RESET}Errore durante la selezione del modello: {e}")
+            print(f"{ColoreLog.ERRORE}[ERROR]{ColoreLog.RESET}Errore durante la selezione del modello")
+            log.error(f"Error: {e}")
             errore_rilevato = True
 
 def check_type_model(model_path) :
     """
     Determina il tipo di modello (llm o vlm) analizzando il file config.json.
-    
+
     Args:
         model_path (str): Percorso del modello.
-    
+
     Returns:
         str: Tipo di modello ('llm' o 'vlm') o None se non riconosciuto.
     """
-    
+
     type_model_path = os.path.join(model_path, "config.json")
 
-    
+
     if not os.path.exists(type_model_path) :
         print(f"{ColoreLog.ERRORE}[ERROR]{ColoreLog.RESET}Path inesistente. Inserire un path valido.")
         return None
-    
+
     with open(type_model_path, "r") as f:
-        try : 
+        try :
             data = json.load(f)
             architectures = data["architectures"]
             arch_str = architectures[0]
@@ -213,18 +216,19 @@ def check_type_model(model_path) :
             else:
                 model_type = "llm"
                 return model_type
-            
+
         except Exception as e :
-            print(f"{ColoreLog.ERRORE}[ERROR]{ColoreLog.RESET}Key inesistente: {e}")
+            print(f"{ColoreLog.ERRORE}[ERROR]{ColoreLog.RESET}Key inesistente")
+            log.error(f"Key inesistente: {e}")
             return None
 
 def check_model_type_from_hf(model_name) :
     """
     Determina il tipo di modello (LLM/VLM) analizzando il config.json del modello su Hugging Face.
-    
+
     Args:
         model_name (str): Nome del modello su Hugging Face.
-    
+
     Returns:
         str: 'llm' o 'vlm' in base all'architettura, None se non riconosciuto.
     """
@@ -237,15 +241,16 @@ def check_model_type_from_hf(model_name) :
             return "vlm"
         else:
             return "llm"
-            
+
     except Exception as e:
-        print(f"{ColoreLog.ERRORE}[ERROR]{ColoreLog.RESET}Impossibile ottenere il tipo di modello da Hugging Face: {e}")
+        print(f"{ColoreLog.ERRORE}[ERROR]{ColoreLog.RESET}Impossibile ottenere il tipo di modello da Hugging Face")
+        log.error(f"Error: {e}")
         return None
 
 def conversion_model(model_name, model_path, model_hf_type) :
     """
     Conversione di un modello di Hugging Face in formato OpenVINO.
-    
+
     Args:
         model_name (str): Nome del modello su Hugging Face.
         model_path (str): Percorso dove salvare il modello OpenVINO.
@@ -270,7 +275,7 @@ def conversion_model(model_name, model_path, model_hf_type) :
     tokenizer = AutoTokenizer.from_pretrained(model_name)
     tokenizer.save_pretrained(model_path)
     export_tokenizer(tokenizer, model_path)
-    
+
     print(f"{ColoreLog.SUCCESS}[SUCCESS]{ColoreLog.RESET}Conversione completata. Modello salvato in: {model_path}")
     del ov_model
 
@@ -318,14 +323,15 @@ def richiesta_valori(valori_ammessi, valore_default, tipo_conversione):
                 else:
                     raise ValueError("Valore booleano non riconosciuto. Inserire True o False o premere invio per utilizzare il valore di default.")
                 return valore
-            else:    
+            else:
                 valore = tipo_conversione(valore_input)
                 if valore in valori_ammessi:
                     return valore
                 else:
                     print(f"{ColoreLog.ERRORE}[ERROR]{ColoreLog.RESET}Valore non valido. Inserire un valore valido.")
         except ValueError as e:
-            print(f"{ColoreLog.ERRORE}[ERROR]{ColoreLog.RESET}Input non valido. Inserire un valore valido.\n Error: {e}")
+            print(f"{ColoreLog.ERRORE}[ERROR]{ColoreLog.RESET}Input non valido. Inserire un valore valido.")
+            log.error(f"Error: {e}")
 
 def load_draft_model():
 
@@ -389,4 +395,4 @@ def load_draft_model():
                 else:
                     print(f"{ColoreLog.WARNING}[WARNING]{ColoreLog.RESET}Numero non valido.")
             else:
-                print(f"{ColoreLog.WARNING}[WARNING]{ColoreLog.RESET}Input non valido. Inserire un numero valido.")            
+                print(f"{ColoreLog.WARNING}[WARNING]{ColoreLog.RESET}Input non valido. Inserire un numero valido.")

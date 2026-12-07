@@ -9,6 +9,7 @@ import openvino_genai as ov_genai
 from fastapi import FastAPI, Request
 from fastapi.responses import StreamingResponse
 from transformers import AutoTokenizer
+from utilities.logger import log, logReq
 from utilities.color_logger import ColoreLog
 from utilities.general_func import rileva_device
 from tools import get_schemas
@@ -33,6 +34,7 @@ class JarvisServerIDE(StreamGenerator, ToolStreamGenerator):
         self.scheduler_config = None
 
         # --- Speculative Decoding / Tree Search ---
+        self.mtp_enabled = False
         self.model_draft_name = model_draft
         self.model_draft_path = model_draft_path
 
@@ -63,12 +65,12 @@ class JarvisServerIDE(StreamGenerator, ToolStreamGenerator):
             elif user_input_caricamento_gpu.lower() == "n":
                 target_device = "GPU"
             else:
-                print(f"")
+                print(f"") # TODO finire il print
 
 
             pipeline_kwargs = {}
             pipeline_kwargs["KV_CACHE_PRECISION"] = self.PROFILE.kv_cache_quantization
-            print(f"{ColoreLog.INFO}[INFO]{ColoreLog.RESET} KV_CACHE_PRECISION: {self.PROFILE.kv_cache_quantization}")
+            log.debug(f"KV_CACHE_PRECISION: {self.PROFILE.kv_cache_quantization}")
 
             scheduler_config = self.scheduler_config or ov_genai.SchedulerConfig()
             scheduler_config.cache_size=self.PROFILE.cache_size
@@ -79,7 +81,10 @@ class JarvisServerIDE(StreamGenerator, ToolStreamGenerator):
             scheduler_config.dynamic_split_fuse=self.PROFILE.dynamic_split_fuse
             scheduler_config.enable_prefix_caching=self.PROFILE.enable_prefix_caching
 
-            if self.PROFILE.cache_eviction_enabled:
+
+            if self.model_draft_name is not None:
+                self.mtp_enabled=True
+                scheduler_config.enable_prefix_caching=False
                 scheduler_config.use_cache_eviction = True
                 scheduler_config.cache_eviction_config = ov_genai.CacheEvictionConfig(
                     self.PROFILE.start_size,
@@ -89,7 +94,7 @@ class JarvisServerIDE(StreamGenerator, ToolStreamGenerator):
                     apply_rotation=self.PROFILE.apply_rotation,
                     snapkv_window_size=self.PROFILE.snapkv_window_size,
                 )
-                print(f"{ColoreLog.INFO}[INFO]{ColoreLog.RESET} EVICTION: {self.PROFILE.cache_eviction_enabled}")
+                log.debug(f"EVICTION: {self.PROFILE.cache_eviction_enabled}")
 
             draft_model = None
 
@@ -105,7 +110,7 @@ class JarvisServerIDE(StreamGenerator, ToolStreamGenerator):
                     pipeline_kwargs["draft_model"] = draft_model
                 self.draft_pipe = draft_model
                 print(f"\n{ColoreLog.INFO}[INFO]{ColoreLog.RESET} Speculative decoding abilitato: modello {self.model_draft_name} sulla {draft_device} da {self.model_draft_path}\n")
-                print(f"{ColoreLog.DEBUG}[DEBUG]{ColoreLog.RESET} Configurazione: {scheduler_config.to_string()}\n")
+                log.debug(f"Configurazione: {scheduler_config.to_string()}")
 
             if scheduler_config is not None:
                 pipeline_kwargs["scheduler_config"] = scheduler_config
@@ -161,7 +166,8 @@ class JarvisServerIDE(StreamGenerator, ToolStreamGenerator):
                 print(f"\n{ColoreLog.SUCCESS}[SUCCESS]{ColoreLog.RESET} Modello caricato correttamente su entrambe le {model_device_name_GPU[0]}")
 
         except Exception as e :
-            print(f"\n{ColoreLog.ERRORE}[ERROR]{ColoreLog.RESET} Errore caricamento su {model_device_name_GPU} : {e}")
+            print(f"\n{ColoreLog.ERRORE}[ERROR]{ColoreLog.RESET} Errore caricamento su {model_device_name_GPU}")
+            log.error(f"Errore caricamento su {model_device_name_GPU} : {e}")
             print(f"\n{ColoreLog.INFO}[INFO]{ColoreLog.RESET} Provo a caricare il modello {self.model_name} su {model_device_name_CPU}...")
 
             cpu_kwargs = {
@@ -231,8 +237,7 @@ class JarvisServerIDE(StreamGenerator, ToolStreamGenerator):
             config.num_assistant_tokens = self.PROFILE.num_assistant_tokens
             config.branching_factor = self.PROFILE.branching_factor
             config.tree_depth = self.PROFILE.tree_depth
-            print(f"{ColoreLog.DEBUG}[DEBUG]{ColoreLog.RESET} Configurazione Tree search: assistant_tokens={self.num_assistant_tokens}, "
-                  f"branching_factor={self.branching_factor}, tree_depth={self.tree_depth}")
+            log.debug(f"Configurazione Tree search: assistant_tokens={self.PROFILE.num_assistant_tokens}, branching_factor={self.PROFILE.branching_factor}, tree_depth={self.PROFILE.tree_depth}")
 
         return config
 
@@ -264,7 +269,7 @@ class JarvisServerIDE(StreamGenerator, ToolStreamGenerator):
             async def watch_disconnect():
                 while not disconnect_event.is_set():
                     if await request.is_disconnected():
-                        print(f"{ColoreLog.DEBUG}[DEBUG {datetime.datetime.now().strftime('%Y-%m-%d %H:%M:%S')}]{ColoreLog.RESET}Client disconnesso")
+                        log.debug("Client disconnesso")
                         disconnect_event.set()
                         break
                     await asyncio.sleep(1.0)
@@ -279,11 +284,10 @@ class JarvisServerIDE(StreamGenerator, ToolStreamGenerator):
             client_tools = data.get("tools")
             use_client_tool = False
 
-            print(f"{ColoreLog.DEBUG}[DEBUG]{ColoreLog.RESET}Request: {data}")
-
-            print(f"{ColoreLog.DEBUG}[ROUTE]{ColoreLog.RESET}keys ricevute dal client: {list(data.keys())}")
-            print(f"{ColoreLog.DEBUG}[ROUTE]{ColoreLog.RESET}tools presente: {'tools' in data} | tool_choice: {'tool_choice' in data}")
-            print(f"{ColoreLog.DEBUG}[ROUTE]{ColoreLog.RESET}messages: {messages}")
+            logReq.debug(f"Request: {data}")
+            log.debug(f"Keys ricevute dal client: {list(data.keys())}")
+            log.debug(f"Tools presente: {'tools' in data} | tool_choice: {'tool_choice' in data}")
+            log.debug(f"Messages: {messages}")
 
             if client_tools:
                 schemas = client_tools
@@ -301,7 +305,7 @@ class JarvisServerIDE(StreamGenerator, ToolStreamGenerator):
 
             prompt_length = (len(self.tokenizer.encode(prompt)))
 
-            print(f"{ColoreLog.DEBUG}[DEBUG]{ColoreLog.RESET}Prompt lunghezza: {prompt_length}")
+            print(f"{ColoreLog.INFO}[INFO]{ColoreLog.RESET}Prompt lunghezza: {prompt_length}")
 
             if schemas:
                 return StreamingResponse(
