@@ -2,7 +2,7 @@ import json
 import threading
 import asyncio
 import uvicorn
-import datetime
+import hashlib
 
 import openvino_genai as ov_genai
 
@@ -284,7 +284,19 @@ class JarvisServerIDE(StreamGenerator, ToolStreamGenerator):
             client_tools = data.get("tools")
             use_client_tool = False
 
-            logReq.debug(f"Request: " + json.dumps(data, indent=2, ensure_ascii=False))
+            first_user = None
+            for msg in messages:
+                if msg.get("role") == "user":
+                    first_user = msg.get("content")
+                    break
+
+            if first_user is not None:
+                chat_id = hashlib.md5(str(first_user).encode("utf-8")).hexdigest()
+            else:
+                chat_id = None
+
+            log.debug(f"Chat Id: {chat_id}")
+            logReq.log(chat_id, data)
             log.debug(f"Keys ricevute dal client: {list(data.keys())}")
             log.debug(f"Tools presente: {'tools' in data} | tool_choice: {'tool_choice' in data}")
             log.debug(f"Messages: {messages}")

@@ -1,5 +1,6 @@
 import logging
 import csv
+import json
 
 from datetime import datetime
 from logging.handlers import RotatingFileHandler
@@ -19,13 +20,32 @@ log = logging.getLogger("jarvis")
 log.setLevel(logging.DEBUG)
 log.addHandler(handlerLog)
 
-handlerLogReq = logging.FileHandler("./logs/request.log", encoding="utf-8")
-handlerLogReq.addFilter(JarvisLog())
-handlerLogReq.setFormatter(logging.Formatter("%(asctime)s [%(levelname)s] %(message)s"))
+class LogPerChat:
+    def __init__(self, path="./logs/request.log"):
+        self.path = path
+        self.chat_id = None
+        self.handler = None
+        self.logger = logging.getLogger("jarvisReq")
+        self.logger.setLevel(logging.DEBUG)
 
-logReq = logging.getLogger("jarvisReq")
-logReq.setLevel(logging.DEBUG)
-logReq.addHandler(handlerLogReq)
+    def _riapri(self):
+        if self.handler:
+            self.logger.removeHandler(self.handler)
+            self.handler.close()
+        self.handler = logging.FileHandler(self.path, mode="w", encoding="utf-8")
+        self.handler.addFilter(JarvisLog())
+        self.handler.setFormatter(logging.Formatter("%(asctime)s [%(levelname)s] %(message)s"))
+        self.logger.addHandler(self.handler)
+
+    def log(self, chat_id, data):
+        if chat_id and chat_id != self.chat_id:
+            self.chat_id = chat_id
+            self._riapri()
+        elif self.handler is None:
+            self._riapri()
+        self.logger.debug(f"Request: " + json.dumps(data, indent=2, ensure_ascii=False))
+
+logReq = LogPerChat()
 
 def log_benchmark_row(row: list):
     path = "./logs/jarvis_bench.csv"
