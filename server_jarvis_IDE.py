@@ -284,7 +284,7 @@ class JarvisServerIDE(StreamGenerator, ToolStreamGenerator):
             client_tools = data.get("tools")
             use_client_tool = False
 
-            logReq.debug(f"Request: {data}")
+            logReq.debug(f"Request: " + json.dumps(data, indent=2, ensure_ascii=False))
             log.debug(f"Keys ricevute dal client: {list(data.keys())}")
             log.debug(f"Tools presente: {'tools' in data} | tool_choice: {'tool_choice' in data}")
             log.debug(f"Messages: {messages}")
