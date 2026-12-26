@@ -80,6 +80,8 @@ class JarvisServerIDE(StreamGenerator, ToolStreamGenerator):
                 scheduler_config.max_num_batched_tokens=self.PROFILE.max_num_batched_tokens
             scheduler_config.dynamic_split_fuse=self.PROFILE.dynamic_split_fuse
             scheduler_config.enable_prefix_caching=self.PROFILE.enable_prefix_caching
+            if self.PROFILE.cache_interval_multiplier is not None:
+                scheduler_config.cache_interval_multiplier=self.PROFILE.cache_interval_multiplier
 
 
             if self.model_draft_name is not None:
@@ -129,6 +131,7 @@ class JarvisServerIDE(StreamGenerator, ToolStreamGenerator):
                     self.pipe = ov_genai.LLMPipeline(
                         self.model_path,
                         target_device,
+                        ATTENTION_BACKEND="PA",
                         **pipeline_kwargs
                         )
                 else:
@@ -137,6 +140,7 @@ class JarvisServerIDE(StreamGenerator, ToolStreamGenerator):
                         self.model_path,
                         target_device,
                         MODEL_DISTRIBUTION_POLICY="PIPELINE_PARALLEL",
+                        ATTENTION_BACKEND="PA",
                         **pipeline_kwargs
                         )
             else:
@@ -145,6 +149,7 @@ class JarvisServerIDE(StreamGenerator, ToolStreamGenerator):
                     self.pipe = ov_genai.VLMPipeline(
                         self.model_path,
                         target_device,
+                        ATTENTION_BACKEND="PA",
                         **pipeline_kwargs
                         )
                 else:
@@ -153,6 +158,7 @@ class JarvisServerIDE(StreamGenerator, ToolStreamGenerator):
                         self.model_path,
                         target_device,
                         MODEL_DISTRIBUTION_POLICY="PIPELINE_PARALLEL",
+                        ATTENTION_BACKEND="PA",
                         **pipeline_kwargs
                         )
 

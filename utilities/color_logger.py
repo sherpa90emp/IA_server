@@ -10,5 +10,6 @@ class ColoreLog:
     SUCCESS = Fore.GREEN
     DEBUG = Fore.CYAN
     STOP = Fore.MAGENTA
-    TOOL = Fore.LIGHTGREEN_EX
+    TOOL = Fore.LIGHTMAGENTA_EX
     INPUT = Fore.LIGHTBLUE_EX
+    CHAT = Fore.LIGHTGREEN_EX

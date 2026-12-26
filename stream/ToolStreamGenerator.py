@@ -224,6 +224,8 @@ class ToolStreamGenerator(ColoreLog, HelperStream):
         start_time = time.time()
         gen_start = None
         started = False
+        ttlt_think = 0
+        token_count_think = 0
 
         try:
             console = Console()
@@ -298,6 +300,7 @@ class ToolStreamGenerator(ColoreLog, HelperStream):
             thread.join()
 
         log_benchmark_row([
+            self.model_name,
             len(self.tokenizer.encode(prompt)),
             self.mtp_enabled,
             round(ttlt_think, 2),

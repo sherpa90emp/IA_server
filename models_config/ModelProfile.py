@@ -20,10 +20,12 @@ class ModelProfile:
     max_num_seqs: int = 4
 
     # Tetto per il numero totale di token elaborati in un singolo batch dallo scheduler.
-    max_num_batched_tokens: Optional[int] = None
+    max_num_batched_tokens: Optional[int] = 256
 
     # Tecnica di scheduling che suddivide i prompt lunghi in chunk e li unisce con la generazione di nuovi token per altre sequenze.
     dynamic_split_fuse: bool = True
+
+    cache_interval_multiplier: Optional[int] = None
 
     # Riutilizza i blocchi di KV-cache già calcolati per prefissi di token identici tra richieste diverse. False se MPT on.
     enable_prefix_caching: bool = True
@@ -98,8 +100,6 @@ class ModelProfile:
                 kv_cache_quantization="u8",
                 cache_size=4,
                 max_num_seqs=1,
-                max_num_batched_tokens= 256,
-                dynamic_split_fuse=False,
                 enable_prefix_caching=False,
                 cache_eviction_enabled=False,
                 max_new_tokens=2048,
