@@ -1,6 +1,9 @@
+import json
+
 from tools.meteo import get_meteo, formatta_meteo
 from tools.lettura_file import search_file, read_file, mod_file, get_all_files
 from utilities.color_logger import ColoreLog
+from utilities.logger import logTools
 
 # Registry centrale: nome_tool → { func, schema }
 TOOL_REGISTRY: dict = {}
@@ -16,7 +19,6 @@ def register_tool(name: str, func, schema: dict) -> None:
         schema: Schema OpenAI-compatible del tool (type, function, parameters).
     """
     TOOL_REGISTRY[name] = {"func": func, "schema": schema}
-    print(f"{ColoreLog.TOOL}[TOOL]{ColoreLog.RESET} Registrato: {name}") # TODO migliorare stampa tool registrati
 
 # Esegue un tool per nome con gli argomenti forniti dal modello
 def execute_tool(name: str, arguments: dict) -> str:
@@ -53,6 +55,10 @@ def get_schemas() -> list:
     Da passare a apply_chat_template come argomento tools=.
     """
     return [entry["schema"] for entry in TOOL_REGISTRY.values()]
+
+def stampa_tools():
+    logTools.debug(f"Lista tools: {json.dumps(TOOL_REGISTRY, indent=4, ensure_ascii=False, default=str)}")
+    print(f"{ColoreLog.TOOL}[TOOL]{ColoreLog.RESET}Tool registrati")
 
 
 # ---------------------------------------------------------------------------

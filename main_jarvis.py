@@ -1,10 +1,13 @@
+import sys
+import tools
+
 from model_select_jarvis import get_model_selection, load_draft_model
 from model_select_embedding import conferma_uso_emb, load_model_emb
 from server_jarvis_IDE import JarvisServerIDE
 from utilities.color_logger import ColoreLog
 from utilities.logger import log
-import sys
 from tools.embedding import generate_embedding, select_file_for_emb, chunk_testo
+
 
 def avvio_jarvis():
     """
@@ -35,6 +38,8 @@ def avvio_jarvis():
     print("---------------------------------------------------------")
 
     print("\nBenvenuto nel programma di selezione delle IA del server Jarvis\n")
+
+    tools.stampa_tools()
 
     while True:
         print(f"\n{ColoreLog.INPUT}[INPUT]{ColoreLog.RESET}Che tipo di funzione vuoi che abbia Jarvis?\n")

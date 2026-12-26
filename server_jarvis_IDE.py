@@ -9,7 +9,7 @@ import openvino_genai as ov_genai
 from fastapi import FastAPI, Request
 from fastapi.responses import StreamingResponse
 from transformers import AutoTokenizer
-from utilities.logger import log, logReq
+from utilities.logger import log, logReq, logTools
 from utilities.color_logger import ColoreLog
 from utilities.general_func import rileva_device
 from tools import get_schemas
@@ -305,7 +305,26 @@ class JarvisServerIDE(StreamGenerator, ToolStreamGenerator):
             logReq.log(chat_id, data)
             log.debug(f"Keys ricevute dal client: {list(data.keys())}")
             log.debug(f"Tools presente: {'tools' in data} | tool_choice: {'tool_choice' in data}")
-            log.debug(f"Messages: {messages}")
+            for msg in messages:
+                role = msg.get("role")
+                content = msg.get("content")
+
+                if role == "system":
+                    log.debug(f"System message: {content}")
+                elif role == "user":
+                    log.debug(f"User message: {content}")
+                elif role == "assistant":
+                    if content:
+                        log.debug(f"Assistant message: {content}")
+                    for tc in msg.get("tool_calls") or []:
+                        func = tc.get("function", {})
+                        log.debug(f"Call Id: {tc.get("id")} | Func name: {func.get("name")} | Args: {func.get('arguments')}")
+                elif role == "tool":
+                    try:
+                        parsed_content = json.dumps(json.loads(msg.get("content")), indent=4, ensure_ascii=False)
+                    except (json.JSONDecodeError, TypeError):
+                        parsed_content = content
+                    logTools.debug(f"Call Id: {msg.get("tool_call_id")} | content: {parsed_content}")
 
             if client_tools:
                 schemas = client_tools

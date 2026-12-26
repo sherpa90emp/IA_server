@@ -1,7 +1,7 @@
-import numpy
 import sys
 import os
 import tools
+
 from tools.lettura_file import get_all_files, select_file, read_file
 from utilities.color_logger import ColoreLog
 from utilities.general_func import compose_path, print_all_contents, check_folder
@@ -25,7 +25,7 @@ def generate_embedding(emb_name, emb_model, emb_tokenizer, chunks):
         print(f"{ColoreLog.ERRORE}[ERROR]{ColoreLog.RESET} Nessun testo da processare.")
         return None
 
-    if isinstance(chunks, str): 
+    if isinstance(chunks, str):
         chunks = [chunks]
 
     inputs = emb_tokenizer(
@@ -34,7 +34,7 @@ def generate_embedding(emb_name, emb_model, emb_tokenizer, chunks):
         truncation=True,
         return_tensors="pt"
         )
-    
+
     outputs = emb_model(**inputs)
 
     embeddings_list = outputs.last_hidden_state.mean(dim=1).detach().numpy().tolist()
@@ -42,7 +42,7 @@ def generate_embedding(emb_name, emb_model, emb_tokenizer, chunks):
     return {
         "object": "list",
         "data": [
-            {"object": "embedding", "embedding": emb, "index": i} 
+            {"object": "embedding", "embedding": emb, "index": i}
             for i, emb in enumerate(embeddings_list)
         ],
         "model": emb_name,
@@ -52,12 +52,12 @@ def generate_embedding(emb_name, emb_model, emb_tokenizer, chunks):
 def select_file_for_emb():
     """
     Seleziona un file tramite input utente per l'embedding.
-    
+
     Funzionalità:
         - Naviga il filesystem per selezionare un file.
         - Gestisce l'uscita anticipata con "exit" o "esci".
         - Valida i percorsi e seleziona un file da elaborare.
-    
+
     Ritorna:
         str: Contenuto del file selezionato.
         None: In caso di errore o annullamento.
@@ -95,7 +95,7 @@ def select_file_for_emb():
                 print(f"{ColoreLog.INFO}[INFO]{ColoreLog.RESET} Percorso del file selezionato: {selected_file_path}")
                 input_text = read_file(selected_file_path)
                 return input_text
-                       
+
     except Exception as e:
         print(f"{ColoreLog.ERRORE}[ERROR]{ColoreLog.RESET} Rilevato errore: {e}")
         return None
@@ -103,13 +103,13 @@ def select_file_for_emb():
 def chunk_testo(input_text: str, emb_tokenizer, max_token: int, overlap: int):
     """
     Suddivide un testo in chunk di dimensioni massime definite.
-    
+
     Parametri:
         input_text (str): Testo da suddividere.
         emb_tokenizer: Tokenizer per calcolare i token.
         max_token (int): Dimensione massima per ciascun chunk.
         overlap (int): Sovrapposizione tra i chunk.
-    
+
     Ritorna:
         list: Lista di chunk.
         None: Se il testo è vuoto.
@@ -131,4 +131,4 @@ def chunk_testo(input_text: str, emb_tokenizer, max_token: int, overlap: int):
             chunk_ids = token_ids[i : i + max_token]
             chunk_decoded_testo = emb_tokenizer.decode(chunk_ids)
             chunks_list.append(chunk_decoded_testo)
-        return chunks_list    
+        return chunks_list
