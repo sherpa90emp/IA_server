@@ -95,6 +95,10 @@ class ModelProfile:
     def scelta_profile(cls, model_name: str) -> "ModelProfile":
         if "Qwen3.8" in model_name:
             return cls()
+        if "Qwen3.5-9B" in model_name:
+            return cls(
+                cache_size=15
+            )
         else:
             return cls(
                 kv_cache_quantization="u8",

@@ -50,13 +50,14 @@ logReq = LogPerChat()
 class LogTools:
     def __init__(self, path="./logs/tools.log"):
         self.path = path
-        self.logger = logging.getLogger("jarvisReq")
+        self.logger = logging.getLogger("jarvisTools")
         self.logger.setLevel(logging.DEBUG)
 
-        self.handler = logging.FileHandler(self.path, mode="w", encoding="utf-8")
-        self.handler.addFilter(JarvisLog())
-        self.handler.setFormatter(logging.Formatter("%(asctime)s [%(levelname)s] %(message)s"))
-        self.logger.addHandler(self.handler)
+        if not self.logger.handlers:
+            self.handler = logging.FileHandler(self.path, mode="a", encoding="utf-8")
+            self.handler.addFilter(JarvisLog())
+            self.handler.setFormatter(logging.Formatter("%(asctime)s [%(levelname)s] %(message)s"))
+            self.logger.addHandler(self.handler)
 
     def debug(self, msg, *args, **kwargs):
         self.logger.debug(msg, *args, **kwargs)
