@@ -318,13 +318,13 @@ class JarvisServerIDE(StreamGenerator, ToolStreamGenerator):
                         log.debug(f"Assistant message: {content}")
                     for tc in msg.get("tool_calls") or []:
                         func = tc.get("function", {})
-                        log.debug(f"Call Id: {tc.get("id")} | Func name: {func.get("name")} | Args: {func.get('arguments')}")
+                        log.debug(f"Call Id: {tc.get('id')} | Func name: {func.get('name')} | Args: {func.get('arguments')}")
                 elif role == "tool":
                     try:
                         parsed_content = json.dumps(json.loads(msg.get("content")), indent=4, ensure_ascii=False)
                     except (json.JSONDecodeError, TypeError):
                         parsed_content = content
-                    logTools.debug(f"Call Id: {msg.get("tool_call_id")} | content: {parsed_content}")
+                    logTools.debug(f"Call Id: {msg.get('tool_call_id')} | content: {parsed_content}")
 
             if client_tools:
                 schemas = client_tools
