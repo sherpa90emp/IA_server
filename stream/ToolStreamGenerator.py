@@ -1,5 +1,4 @@
 import json
-import datetime
 import re
 import uuid
 import threading
@@ -7,6 +6,7 @@ import time
 
 from utilities.color_logger import ColoreLog
 from utilities.logger import log, log_benchmark_row
+from utilities.stats import get_linux_sysfs
 from stream.helper_stream import HelperStream
 from tools import execute_tool
 from queue import Queue, Empty
@@ -299,6 +299,9 @@ class ToolStreamGenerator(ColoreLog, HelperStream):
             stop_event.set()
             thread.join()
 
+
+        stats = get_linux_sysfs()
+
         log_benchmark_row([
             self.model_name,
             len(self.tokenizer.encode(prompt)),
@@ -309,6 +312,10 @@ class ToolStreamGenerator(ColoreLog, HelperStream):
             round(response_time, 2),
             token_count_risposta,
             round(rate, 2),
+            stats["card1"]["vram_used_mb"],
+            stats["card1"]["temp_c"],
+            stats["card2"]["vram_used_mb"],
+            stats["card2"]["temp_c"]
         ])
 
         return output

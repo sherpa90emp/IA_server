@@ -70,5 +70,5 @@ def log_benchmark_row(row: list):
     with open(path, "a", newline="") as f:
         w = csv.writer(f)
         if new:
-            w.writerow(["Timestamp", "Model", "Prompt Lenght", "MTP", "Think time", "Think token", "Think t/s", "Generation time", "Generation token", "Generation t/s"])
+            w.writerow(["Timestamp", "Model", "Prompt Lenght", "MTP", "Think time", "Think token", "Think t/s", "Generation time", "Generation token", "Generation t/s", "VRAM GPU1", "TEMP GPU1", "VRAM GPU2", "TEMP GPU2"])
         w.writerow([datetime.now().isoformat(timespec="seconds"), *row])
